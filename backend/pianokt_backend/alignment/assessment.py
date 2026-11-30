@@ -16,7 +16,7 @@ def assess_tolerances(frame, onsets, policy):
         previous = intervals[i-1] if i else (intervals[0] if intervals else None)
         following = intervals[i] if i < len(intervals) else previous
         tolerances.append(tuple(timing['max_tolerance_ms'] if timing['mode'] == 'fixed' or x is None
-                                else min(timing['max_tolerance_ms'], timing['ioi_ratio'] * x)
+                                else min(timing['max_tolerance_ms'], max(timing['perfect_threshold_ms'] if policy['version'] == '1.1.0' else 0, timing['ioi_ratio'] * x))
                                 for x in (previous, following)))
     result = frame.copy()
     for side, index in (('early', 0), ('late', 1)):

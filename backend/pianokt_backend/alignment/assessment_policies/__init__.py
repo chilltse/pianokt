@@ -5,7 +5,7 @@ from importlib.resources import files
 
 
 def validate_policy(policy):
-    if set(policy) != {'version', 'timing', 'event_accuracy'} or policy['version'] != '1.0.0':
+    if set(policy) != {'version', 'timing', 'event_accuracy'} or policy['version'] not in ('1.0.0', '1.1.0'):
         raise ValueError('Unsupported assessment policy')
     timing, accuracy = policy['timing'], policy['event_accuracy']
     if set(timing) != {'mode', 'ioi_ratio', 'max_tolerance_ms', 'asymmetric', 'perfect_threshold_ms'} or set(accuracy) != {'method', 'threshold'}:
@@ -25,6 +25,6 @@ def validate_policy(policy):
 
 
 def load_assessment_policy(version='1.0.0'):
-    if version != '1.0.0':
+    if version not in ('1.0.0', '1.1.0'):
         raise ValueError(f'Unsupported assessment version: {version}')
-    return validate_policy(json.loads(files(__package__).joinpath('versions/v1_0_0.json').read_text()))
+    return validate_policy(json.loads(files(__package__).joinpath('versions/v' + version.replace('.', '_') + '.json').read_text()))

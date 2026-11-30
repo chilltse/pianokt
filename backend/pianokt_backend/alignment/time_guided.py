@@ -472,20 +472,33 @@ def normalise_player_song_time(
     ]
 
 
-def group_chords(notes: Iterable[MidiNote], tolerance_sec: float) -> list[Chord]:
+def group_chords(notes: Iterable[MidiNote], tolerance_sec: float, *, reference_onsets=None, grouping_ratio=0.4) -> list[Chord]:
     """Group notes whose onsets belong to the same chord attack."""
 
     ordered = sorted(notes, key=lambda note: (note.onset_sec, note.sequence, note.pitch))
     if not ordered:
         return []
+    from bisect import bisect_left
+    times = list(reference_onsets or [])
+    def threshold(onset):
+        if len(times) < 2:
+            return tolerance_sec
+        j = bisect_left(times, onset)
+        j = min(range(max(0, j-1), min(len(times), j+1)), key=lambda i: abs(times[i]-onset))
+        intervals = [times[k+1]-times[k] for k in (j-1, j) if 0 <= k < len(times)-1]
+        if not intervals or any(not isfinite(x) or x <= 0 for x in intervals) or abs(times[j]-onset) > min(intervals):
+            return tolerance_sec
+        return min(tolerance_sec, grouping_ratio * min(intervals))
     groups: list[list[MidiNote]] = [[ordered[0]]]
+    limit = threshold(ordered[0].onset_sec)
     group_start = ordered[0].onset_sec
     for note in ordered[1:]:
-        if note.onset_sec - group_start <= tolerance_sec + 1e-9:
+        if note.onset_sec - group_start <= limit + 1e-9:
             groups[-1].append(note)
             continue
         groups.append([note])
         group_start = note.onset_sec
+        limit = threshold(group_start)
     return [
         Chord(
             onset_sec=float(np.median([note.onset_sec for note in group])),

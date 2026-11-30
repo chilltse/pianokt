@@ -369,7 +369,9 @@ def align(
     reference_chords = [chord for chord in group_reference_onsets(reference_all, config.reference_grouping_version)
                         if min(n.onset_sec for n in chord.notes) <= observed_end + config.chord_onset_tolerance_sec + 1e-9]
     reference_notes = [note for chord in reference_chords for note in chord.notes]
-    performance_chords = group_chords(performance_notes, config.performance_chord_grouping_sec)
+    performance_chords = group_chords(performance_notes, config.performance_chord_grouping_sec,
+        reference_onsets=[c.onset_sec for c in reference_chords] if config.dynamic_performance_grouping else None,
+        grouping_ratio=config.grouping_ratio)
     non_monotonic_transport = audit.non_monotonic_transport or non_monotonic_segments
     if non_monotonic_transport:
         # Never sort a loop/seek into a plausible-looking linear attempt.
@@ -391,7 +393,7 @@ def align(
     rows = rows_from_operations(reference_chords, performance_chords, operations, config.wrong_pitch_window_sec)
     if config.additive_rescue_window_sec and not non_monotonic_transport:
         from .additive_rescue import rescue_rows
-        rows = rescue_rows(rows, config.additive_rescue_window_sec)
+        rows = rescue_rows(rows, config.additive_rescue_window_sec, adjacent_anchors=config.adjacent_anchor_rescue)
     raw = pd.DataFrame(rows, columns=_RAW_COLUMNS)
     raw_records = alignment_records(raw)
     if audit.supplied:

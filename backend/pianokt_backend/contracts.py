@@ -30,6 +30,9 @@ class AlignmentConfig:
     match_window_sec: float = _POLICY['match_window_ms'] / 1000
     wrong_pitch_window_sec: float = _POLICY['wrong_pitch_window_ms'] / 1000
     performance_chord_grouping_sec: float = _POLICY['performance_chord_grouping_ms'] / 1000
+    dynamic_performance_grouping: bool = False
+    grouping_ratio: float = 0.4
+    adjacent_anchor_rescue: bool = False
     reference_grouping_version: str = _GROUPING['version']
     max_alignment_cells: int = 2_000_000
     calibration_max_mad_sec: float = 0.5
@@ -41,6 +44,10 @@ class AlignmentConfig:
 
     def __post_init__(self):
         resolve_alignment_version(self.version)
+        if self.version == '2.0.0' and (self.dynamic_performance_grouping or self.adjacent_anchor_rescue):
+            raise ValueError('New alignment options require version 2.1.0')
+        if self.grouping_ratio <= 0:
+            raise ValueError('grouping_ratio must be positive')
         load_assessment_policy(self.assessment_version)
         load_reference_grouping_policy(self.reference_grouping_version)
         for key, value in asdict(self).items():
@@ -51,6 +58,9 @@ class AlignmentConfig:
     @property
     def identity(self):
         data = asdict(self)
+        if self.version == '2.0.0':
+            for key in ('dynamic_performance_grouping', 'grouping_ratio', 'adjacent_anchor_rescue'):
+                data.pop(key)
         data["assessment_policy"] = load_assessment_policy(self.assessment_version)
         return data
 
