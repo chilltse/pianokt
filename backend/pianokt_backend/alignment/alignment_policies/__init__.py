@@ -7,7 +7,7 @@ DEFAULT_ALIGNMENT_VERSION = "2.0.0"
 
 def resolve_alignment_version(version=None):
     version = DEFAULT_ALIGNMENT_VERSION if version is None else version
-    if version not in ("2.0.0", "2.1.0"):
+    if version not in ("2.0.0", "2.1.0", "2.2.0"):
         raise ValueError(f"Unsupported alignment version: {version}")
     return version
 

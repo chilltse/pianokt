@@ -394,6 +394,10 @@ def align(
     if config.additive_rescue_window_sec and not non_monotonic_transport:
         from .additive_rescue import rescue_rows
         rows = rescue_rows(rows, config.additive_rescue_window_sec, adjacent_anchors=config.adjacent_anchor_rescue)
+        if config.adjacent_window_rescue:
+            from .additive_rescue import adjacent_window_rescue
+            rows = adjacent_window_rescue(rows, config.additive_rescue_window_sec,
+                [chord.onset_sec for chord in reference_chords], config.insertion_attach_window_sec)
     raw = pd.DataFrame(rows, columns=_RAW_COLUMNS)
     raw_records = alignment_records(raw)
     if audit.supplied:

@@ -33,6 +33,7 @@ class AlignmentConfig:
     dynamic_performance_grouping: bool = False
     grouping_ratio: float = 0.4
     adjacent_anchor_rescue: bool = False
+    adjacent_window_rescue: bool = False
     reference_grouping_version: str = _GROUPING['version']
     max_alignment_cells: int = 2_000_000
     calibration_max_mad_sec: float = 0.5
@@ -46,6 +47,10 @@ class AlignmentConfig:
         resolve_alignment_version(self.version)
         if self.version == '2.0.0' and (self.dynamic_performance_grouping or self.adjacent_anchor_rescue):
             raise ValueError('New alignment options require version 2.1.0')
+        if self.adjacent_window_rescue and self.version != '2.2.0':
+            raise ValueError('Adjacent window rescue requires version 2.2.0')
+        if self.adjacent_window_rescue and self.adjacent_anchor_rescue:
+            raise ValueError('Adjacent rescue mechanisms are mutually exclusive')
         if self.grouping_ratio <= 0:
             raise ValueError('grouping_ratio must be positive')
         load_assessment_policy(self.assessment_version)
@@ -58,6 +63,8 @@ class AlignmentConfig:
     @property
     def identity(self):
         data = asdict(self)
+        if self.version != "2.2.0":
+            data.pop("adjacent_window_rescue")
         if self.version == '2.0.0':
             for key in ('dynamic_performance_grouping', 'grouping_ratio', 'adjacent_anchor_rescue'):
                 data.pop(key)

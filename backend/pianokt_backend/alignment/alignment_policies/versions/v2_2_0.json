@@ -1,0 +1,16 @@
+{
+  "version": "2.2.0",
+  "matcher": "time-guided-chord-monotonic",
+  "time_basis": "song_time",
+  "performance_grouping_method": "first_note_anchor",
+  "performance_grouping_representative": "median",
+  "performance_chord_grouping_ms": 50,
+  "match_window_ms": 1000,
+  "wrong_pitch_window_ms": 300,
+  "extra_note_attachment_ms": 300,
+  "additive_rescue_window_ms": 300,
+  "dynamic_performance_grouping": false,
+  "grouping_ratio": 0.4,
+  "adjacent_anchor_rescue": false,
+  "adjacent_window_rescue": false
+}

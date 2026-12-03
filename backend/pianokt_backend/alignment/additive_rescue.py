@@ -95,3 +95,45 @@ def rescue_rows(rows, window_sec, *, adjacent_anchors=False):
         }
         consumed.add(other)
     return [replacements.get(index, row) for index, row in enumerate(rows) if index not in consumed]
+
+
+def adjacent_window_rescue(rows, window_sec, reference_onsets, attachment_window_sec):
+    """Recover mutually unique adjacent-window notes on the original song clock."""
+    from .events import reference_window_owner
+
+    anchored = {r['reference_chord_index'] for r in rows
+                if r['alignment_type'] == 'match' and r['ref_pitch'] == r['performance_pitch']}
+    extras = defaultdict(list)
+    for j, row in enumerate(rows):
+        if row['alignment_type'] == 'insertion':
+            owner = reference_window_owner(reference_onsets, row['performance_onset_sec'], attachment_window_sec)
+            if owner is not None:
+                extras[(owner, row['performance_pitch'])].append(j)
+    candidates = []
+    counts = defaultdict(int)
+    for i, row in enumerate(rows):
+        group = row.get('reference_chord_index')
+        if row['alignment_type'] != 'deletion' or group in anchored:
+            continue
+        for neighbor in (group - 1, group + 1):
+            for j in extras[(neighbor, row['ref_pitch'])]:
+                if abs(rows[j]['performance_onset_sec'] - row['ref_onset_sec']) <= window_sec + 1e-9:
+                    candidates.append((i, j))
+                    counts[('r', i)] += 1
+                    counts[('p', j)] += 1
+    matches = [r for r in rows if r['alignment_type'] == 'match']
+    replacements, consumed = {}, set()
+    for i, j in sorted(candidates, key=lambda pair: (rows[pair[0]]['ref_onset_sec'], str(rows[pair[0]]['ref_id']), str(rows[pair[1]]['performance_id']))):
+        if counts[('r', i)] != 1 or counts[('p', j)] != 1:
+            continue
+        ref, perf = rows[i], rows[j]
+        if any(m['ref_pitch'] == ref['ref_pitch'] and
+               (m['ref_onset_sec'] - ref['ref_onset_sec']) *
+               (m['performance_onset_sec'] - perf['performance_onset_sec']) <= 0
+               for m in matches):
+            continue
+        replacement = {**ref, **{k: v for k, v in perf.items() if k.startswith('performance_')}, 'alignment_type': 'match'}
+        replacements[i] = replacement
+        consumed.add(j)
+        matches.append(replacement)
+    return [replacements.get(i, row) for i, row in enumerate(rows) if i not in consumed]

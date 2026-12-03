@@ -5,6 +5,14 @@ from .feature_extraction import KC_FEATURE_NAMES, ReferenceFeatures, ReferenceGr
 from .labels import classify_matched_note
 
 
+def reference_window_owner(onsets, onset, attachment_window_sec):
+    """Nearest onset within attachment distance; ties prefer the first onset."""
+    if not onsets:
+        return None
+    index = min(range(len(onsets)), key=lambda i: abs(onsets[i] - onset))
+    return index if abs(onsets[index] - onset) <= attachment_window_sec else None
+
+
 def validate_reference_alignment_consistency(features, frame):
     if not isinstance(features, ReferenceFeatures):
         raise ReferenceGroupingMismatch("Legacy events API unsupported: supply canonical ReferenceFeatures and identity-bearing Alignment rows")
@@ -54,8 +62,8 @@ def build_attempt_events_data(features, df, timing_threshold_ms=150,
         pitch = row.get('performance_pitch')
         if row['alignment_type'] != 'insertion' or not events or pd.isna(onset) or pd.isna(pitch):
             continue
-        i = min(range(len(events)), key=lambda i: abs(events[i]['onset'] - onset))
-        if abs(events[i]['onset'] - onset) <= insertion_attach_window_sec:
+        i = reference_window_owner([event['onset'] for event in events], onset, insertion_attach_window_sec)
+        if i is not None:
             extras[i].append(int(round(pitch)))
     notes, timings, deltas, labels = [], [], [], []
     for i, event in enumerate(events):
