@@ -1,5 +1,6 @@
 """Join canonical Reference features with responses by source identity."""
 from typing import Any
+from bisect import bisect_left
 import pandas as pd
 from .feature_extraction import KC_FEATURE_NAMES, ReferenceFeatures, ReferenceGroupingMismatch
 from .labels import classify_matched_note
@@ -9,7 +10,13 @@ def reference_window_owner(onsets, onset, attachment_window_sec):
     """Nearest onset within attachment distance; ties prefer the first onset."""
     if not onsets:
         return None
-    index = min(range(len(onsets)), key=lambda i: abs(onsets[i] - onset))
+    right = bisect_left(onsets, onset)
+    if right == 0:
+        index = 0
+    elif right == len(onsets) or onset - onsets[right - 1] <= onsets[right] - onset:
+        index = bisect_left(onsets, onsets[right - 1])
+    else:
+        index = right
     return index if abs(onsets[index] - onset) <= attachment_window_sec else None
 
 
@@ -57,12 +64,13 @@ def build_attempt_events_data(features, df, timing_threshold_ms=150,
     rows = {row['ref_id']: row for row in df.to_dict('records') if row['alignment_type'] != 'insertion'}
     events = features.events
     extras = [[] for _ in events]
+    onsets = [event["onset"] for event in events]
     for row in df.to_dict('records'):
         onset = row.get('performance_onset_sec_global_aligned')
         pitch = row.get('performance_pitch')
         if row['alignment_type'] != 'insertion' or not events or pd.isna(onset) or pd.isna(pitch):
             continue
-        i = reference_window_owner([event['onset'] for event in events], onset, insertion_attach_window_sec)
+        i = reference_window_owner(onsets, onset, insertion_attach_window_sec)
         if i is not None:
             extras[i].append(int(round(pitch)))
     notes, timings, deltas, labels = [], [], [], []

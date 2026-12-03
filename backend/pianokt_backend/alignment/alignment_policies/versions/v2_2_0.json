@@ -10,7 +10,7 @@
   "extra_note_attachment_ms": 300,
   "additive_rescue_window_ms": 300,
   "dynamic_performance_grouping": false,
-  "grouping_ratio": 0.4,
+  "grouping_ratio": 0.5,
   "adjacent_anchor_rescue": false,
   "adjacent_window_rescue": false
 }

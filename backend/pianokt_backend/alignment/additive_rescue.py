@@ -121,19 +121,21 @@ def adjacent_window_rescue(rows, window_sec, reference_onsets, attachment_window
                     candidates.append((i, j))
                     counts[('r', i)] += 1
                     counts[('p', j)] += 1
-    matches = [r for r in rows if r['alignment_type'] == 'match']
+    matches = defaultdict(list)
+    for row in rows:
+        if row['alignment_type'] == 'match':
+            matches[row['ref_pitch']].append(row)
     replacements, consumed = {}, set()
     for i, j in sorted(candidates, key=lambda pair: (rows[pair[0]]['ref_onset_sec'], str(rows[pair[0]]['ref_id']), str(rows[pair[1]]['performance_id']))):
         if counts[('r', i)] != 1 or counts[('p', j)] != 1:
             continue
         ref, perf = rows[i], rows[j]
-        if any(m['ref_pitch'] == ref['ref_pitch'] and
-               (m['ref_onset_sec'] - ref['ref_onset_sec']) *
+        if any((m['ref_onset_sec'] - ref['ref_onset_sec']) *
                (m['performance_onset_sec'] - perf['performance_onset_sec']) <= 0
-               for m in matches):
+               for m in matches[ref['ref_pitch']]):
             continue
         replacement = {**ref, **{k: v for k, v in perf.items() if k.startswith('performance_')}, 'alignment_type': 'match'}
         replacements[i] = replacement
         consumed.add(j)
-        matches.append(replacement)
+        matches[ref['ref_pitch']].append(replacement)
     return [replacements.get(i, row) for i, row in enumerate(rows) if i not in consumed]
